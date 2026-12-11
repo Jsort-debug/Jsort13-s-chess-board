@@ -15,8 +15,10 @@
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      gap: 85px;
-      background: #10111a;
+      gap: 60px;
+      background:
+        radial-gradient(ellipse at 30% 10%, #25283b 0, transparent 42%),
+        #10111a;
       color: #f3f3fa;
       font-family: Arial, sans-serif;
     }
@@ -24,9 +26,10 @@
     .board-frame {
       width: min(640px, 72vw);
       padding: 10px;
-      border: 1px solid #303448;
+      border: 1px solid #3a3e54;
       border-radius: 17px;
-      background: #171a28;
+      background: linear-gradient(145deg, #202335, #11131e);
+      box-shadow: 0 18px 45px #0009, inset 0 1px 1px #ffffff18;
     }
 
     .board {
@@ -35,6 +38,7 @@
       aspect-ratio: 1;
       overflow: hidden;
       border-radius: 9px;
+      box-shadow: inset 0 0 14px #0006;
     }
 
     .square {
@@ -48,24 +52,24 @@
     .light { background: #d7d9e8; }
     .dark { background: #666d8a; }
     .square.last-move { background: #eadb9d; }
-    .square.selected { background: #b6a2eb; }
+    .square.selected { background: #b7a3ed; }
 
     .square.legal::after {
       content: "";
       position: absolute;
-      width: 24%;
-      height: 24%;
+      width: 23%;
+      height: 23%;
       border-radius: 50%;
-      background: #25283b;
-      opacity: 0.35;
+      background: #202236;
+      opacity: .35;
     }
 
     .square.legal.has-piece::after {
       width: 78%;
       height: 78%;
       background: transparent;
-      border: 5px solid #25283b;
-      opacity: 0.35;
+      border: 5px solid #202236;
+      opacity: .35;
     }
 
     .piece {
@@ -77,27 +81,47 @@
       user-select: none;
       pointer-events: none;
       transform: translateY(-2%);
+      -webkit-text-stroke: .45px #171821;
     }
 
-    /* Shading and highlights give every piece a consistent sculpted look. */
+    /* Glossy dark pieces */
     .black-piece {
-      color: #24232b;
-      text-shadow:
-        -1px -1px 0 #777681,
-        1px 1px 0 #11111a,
-        2px 3px 2px #30313d,
-        0 5px 5px rgb(0 0 0 / 35%);
-      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
+      color: #25232b;
+      background: linear-gradient(
+        145deg,
+        #f2f0e9 0%,
+        #9998a3 12%,
+        #494752 29%,
+        #17171e 54%,
+        #383640 71%,
+        #090a10 100%
+      );
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(-1px -1px 1px #ffffff8a)
+              drop-shadow(2px 3px 1px #11121bcc)
+              drop-shadow(0 6px 3px #0008);
     }
 
+    /* Glossy ivory pieces */
     .white-piece {
-      color: #f4f1e7;
-      text-shadow:
-        -1px -1px 0 #fff,
-        1px 1px 0 #a9a8aa,
-        2px 3px 2px #777986,
-        0 5px 5px rgb(0 0 0 / 35%);
-      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 30%));
+      color: #f3eee1;
+      background: linear-gradient(
+        145deg,
+        #ffffff 0%,
+        #fffdf3 18%,
+        #d9d4c8 43%,
+        #aaa9ad 67%,
+        #f5f0e5 83%,
+        #8e909b 100%
+      );
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(-1px -1px 1px #ffffff)
+              drop-shadow(2px 3px 1px #55596b)
+              drop-shadow(0 6px 3px #0008);
     }
 
     .coordinate, .file-label {
@@ -117,7 +141,8 @@
       padding: 17px 15px;
       border: 1px solid #303448;
       border-radius: 16px;
-      background: #171a28;
+      background: linear-gradient(145deg, #1c1f30, #141622);
+      box-shadow: 0 15px 35px #0005, inset 0 1px 1px #ffffff12;
     }
 
     .eyebrow {
@@ -265,7 +290,6 @@
       bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
     };
 
-    // Position from your screenshot, with White to move.
     const screenshotPosition =
       "rnb2bnr/ppp3pp/8/3pPN2/5p2/8/PPPPP1PP/RNBQKB1R w KQkq - 0 1";
 
@@ -300,24 +324,14 @@
 
           square.className = "square " + (isLight ? "light" : "dark");
 
-          if (
-            lastMove &&
-            (squareName === lastMove.from || squareName === lastMove.to)
-          ) {
+          if (lastMove &&
+              (squareName === lastMove.from || squareName === lastMove.to)) {
             square.classList.add("last-move");
           }
 
-          if (squareName === selectedSquare) {
-            square.classList.add("selected");
-          }
-
-          if (legalTargets.includes(squareName)) {
-            square.classList.add("legal");
-          }
-
-          if (piece) {
-            square.classList.add("has-piece");
-          }
+          if (squareName === selectedSquare) square.classList.add("selected");
+          if (legalTargets.includes(squareName)) square.classList.add("legal");
+          if (piece) square.classList.add("has-piece");
 
           if (colIndex === 0) {
             const rankLabel = document.createElement("span");
@@ -360,11 +374,9 @@
             promotion: "q"
           });
 
-          if (move) {
-            lastMove = { from: move.from, to: move.to };
-          }
+          if (move) lastMove = { from: move.from, to: move.to };
         } catch (error) {
-          // Ignore invalid moves.
+          // Invalid moves are ignored.
         }
 
         selectedSquare = null;
@@ -421,9 +433,7 @@
           const blackMove = document.createElement("span");
           blackMove.textContent = history[i + 1] || "";
 
-          row.appendChild(number);
-          row.appendChild(whiteMove);
-          row.appendChild(blackMove);
+          row.append(number, whiteMove, blackMove);
           moveListElement.appendChild(row);
         }
       }
@@ -433,9 +443,7 @@
     }
 
     document.getElementById("undo").addEventListener("click", () => {
-      const move = game.undo();
-
-      if (move) {
+      if (game.undo()) {
         lastMove = null;
         selectedSquare = null;
         legalTargets = [];
