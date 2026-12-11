@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chess vs Bot</title>
+  <title>Chess</title>
 
   <style>
     * { box-sizing: border-box; }
@@ -39,6 +39,7 @@
       aspect-ratio: 1;
       overflow: hidden;
       border-radius: 9px;
+      box-shadow: inset 0 0 14px #0006;
     }
 
     .square {
@@ -84,8 +85,18 @@
       -webkit-text-stroke: .45px #171821;
     }
 
+    /* Glossy dark pieces */
     .black-piece {
-      background: linear-gradient(145deg, #f2f0e9 0%, #9998a3 12%, #494752 29%, #17171e 54%, #383640 71%, #090a10 100%);
+      color: #25232b;
+      background: linear-gradient(
+        145deg,
+        #f2f0e9 0%,
+        #9998a3 12%,
+        #494752 29%,
+        #17171e 54%,
+        #383640 71%,
+        #090a10 100%
+      );
       background-clip: text;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -94,12 +105,22 @@
               drop-shadow(0 6px 3px #0008);
     }
 
+    /* Glossy ivory pieces */
     .white-piece {
-      background: linear-gradient(145deg, #fff 0%, #fffdf3 18%, #d9d4c8 43%, #aaa9ad 67%, #f5f0e5 83%, #8e909b 100%);
+      color: #f3eee1;
+      background: linear-gradient(
+        145deg,
+        #ffffff 0%,
+        #fffdf3 18%,
+        #d9d4c8 43%,
+        #aaa9ad 67%,
+        #f5f0e5 83%,
+        #8e909b 100%
+      );
       background-clip: text;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(-1px -1px 1px #fff)
+      filter: drop-shadow(-1px -1px 1px #ffffff)
               drop-shadow(2px 3px 1px #55596b)
               drop-shadow(0 6px 3px #0008);
     }
@@ -117,7 +138,7 @@
     .file-label { right: 4px; bottom: 3px; }
 
     .panel {
-      width: 260px;
+      width: 236px;
       padding: 17px 15px;
       border: 1px solid #303448;
       border-radius: 16px;
@@ -133,17 +154,17 @@
       letter-spacing: 1px;
     }
 
-    h1 { margin: 0 0 17px; font-size: 16px; }
+    h1 { margin: 0 0 20px; font-size: 16px; }
 
     .buttons {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 7px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
-    button, select {
-      padding: 10px 7px;
+    button {
+      padding: 10px 6px;
       border: 1px solid #303448;
       border-radius: 9px;
       background: #202437;
@@ -155,47 +176,6 @@
 
     button:hover { filter: brightness(1.2); }
     button.primary { border-color: #7058e8; background: #7058e8; }
-
-    .bot-settings {
-      margin: 0 0 18px;
-      padding: 11px;
-      border: 1px solid #303448;
-      border-radius: 10px;
-      background: #11131e;
-    }
-
-    .setting-label {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 9px;
-      font-size: 11px;
-      font-weight: bold;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: #8068ed;
-      cursor: pointer;
-    }
-
-    .range-labels {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 4px;
-      color: #939ab4;
-      font-size: 9px;
-    }
-
-    .side-setting {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 12px;
-      font-size: 11px;
-    }
-
-    .side-setting select { padding: 7px; }
 
     .history-title {
       display: flex;
@@ -250,8 +230,9 @@
         padding: 12px;
       }
 
-      .board-frame, .panel { width: min(94vw, 640px); }
-      .panel { max-width: 640px; }
+      .board-frame, .panel {
+        width: min(94vw, 640px);
+      }
     }
   </style>
 </head>
@@ -263,31 +244,14 @@
 
   <aside class="panel">
     <p class="eyebrow">GAME STATUS</p>
-    <h1 id="status">Loading chess...</h1>
+    <h1 id="status">Loading chess game...</h1>
 
     <div class="buttons">
       <button class="primary" id="new-game">New game</button>
-      <button id="undo">Undo turn</button>
+      <button id="undo">Undo move</button>
       <button id="flip">Flip board</button>
       <button id="copy">Copy position</button>
     </div>
-
-    <section class="bot-settings">
-      <div class="setting-label">
-        <label for="elo">Bot strength</label>
-        <span id="elo-value">1200 Elo</span>
-      </div>
-      <input id="elo" type="range" min="300" max="3000" step="100" value="1200">
-      <div class="range-labels"><span>300</span><span>Approximate Elo</span><span>3000</span></div>
-
-      <div class="side-setting">
-        <label for="human-side">Play as</label>
-        <select id="human-side">
-          <option value="w">White</option>
-          <option value="b">Black</option>
-        </select>
-      </div>
-    </section>
 
     <div class="history-title">
       <span>Move history</span>
@@ -297,347 +261,222 @@
     <div class="move-list" id="move-list">No moves yet.</div>
 
     <p class="help">
-      Click one of your pieces, then choose a highlighted square.
-      The bot moves automatically after you.
+      Click one of your pieces, then click a highlighted square.
+      Pawns promote to queens automatically.
     </p>
 
     <div class="notice" id="notice">
-      Loading Stockfish engine...
+      Starting from the position in your screenshot.
     </div>
   </aside>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 
   <script>
-    (() => {
-      const boardElement = document.getElementById("board");
-      const statusElement = document.getElementById("status");
-      const moveListElement = document.getElementById("move-list");
-      const moveCountElement = document.getElementById("move-count");
-      const noticeElement = document.getElementById("notice");
-      const eloSlider = document.getElementById("elo");
-      const eloValue = document.getElementById("elo-value");
-      const humanSideSelect = document.getElementById("human-side");
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const moveListElement = document.getElementById("move-list");
+    const moveCountElement = document.getElementById("move-count");
+    const noticeElement = document.getElementById("notice");
 
-      if (typeof Chess === "undefined") {
-        statusElement.textContent = "Chess rules did not load";
-        noticeElement.textContent =
-          "Check your internet connection, then reload the page.";
-        return;
-      }
+    if (typeof Chess === "undefined") {
+      statusElement.textContent = "Chess library did not load";
+      noticeElement.textContent =
+        "This game needs an internet connection to load its rules. Reload the page when connected.";
+      throw new Error("Chess.js did not load.");
+    }
 
-      const symbols = {
-        wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
-        bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
-      };
+    const symbols = {
+      wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
+      bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
+    };
 
-      // Position from your screenshot, with White to move.
-      const screenshotPosition =
-        "rnb1kbnr/ppp3pp/8/3pPN2/5p2/8/PPPPP1PP/RNBQKB1R w KQkq - 0 1";
+    const screenshotPosition =
+      "rnb2bnr/ppp3pp/8/3pPN2/5p2/8/PPPPP1PP/RNBQKB1R w KQkq - 0 1";
 
-      let game = new Chess();
-      let selectedSquare = null;
-      let legalTargets = [];
-      let flipped = false;
-      let lastMove = null;
-      let botBusy = false;
-      let engineReady = false;
-      let pendingSearch = false;
+    let game = new Chess();
+    let selectedSquare = null;
+    let legalTargets = [];
+    let flipped = false;
+    let lastMove = null;
 
-      let engine;
+    try {
+      game.load(screenshotPosition);
+    } catch (error) {
+      game = new Chess();
+      noticeElement.textContent =
+        "The screenshot position could not load, so a standard game started.";
+    }
 
-      try {
-        engine = new Worker(
-          "https://cdn.jsdelivr.net/npm/stockfish@17.1.0/stockfish-17.1-lite-single-03.js"
-        );
-      } catch (error) {
-        statusElement.textContent = "Could not start the bot";
-        noticeElement.textContent =
-          "Your browser may block web workers. Try opening the page in a normal browser tab.";
-        return;
-      }
+    function renderBoard() {
+      boardElement.innerHTML = "";
 
-      try {
-        game.load(screenshotPosition);
-      } catch (error) {
-        game = new Chess();
-        noticeElement.textContent =
-          "The screenshot position could not load, so a standard game started.";
-      }
+      const files = flipped ? "hgfedcba" : "abcdefgh";
+      const ranks = flipped
+        ? [1, 2, 3, 4, 5, 6, 7, 8]
+        : [8, 7, 6, 5, 4, 3, 2, 1];
 
-      engine.onmessage = event => {
-        const line = String(event.data || "").trim();
+      ranks.forEach((rank, rowIndex) => {
+        [...files].forEach((file, colIndex) => {
+          const squareName = file + rank;
+          const piece = game.get(squareName);
+          const isLight = (rowIndex + colIndex) % 2 === 0;
+          const square = document.createElement("div");
 
-        if (line === "uciok") {
-          engine.postMessage("isready");
-        }
+          square.className = "square " + (isLight ? "light" : "dark");
 
-        if (line === "readyok") {
-          engineReady = true;
-          noticeElement.textContent = "Bot ready. Choose a strength and make a move.";
-          updatePanel();
-          maybeBotMove();
-        }
-
-        if (line.startsWith("bestmove")) {
-          botBusy = false;
-          const parts = line.split(/\s+/);
-          const uciMove = parts[1];
-
-          if (uciMove && uciMove !== "(none)" && !game.game_over()) {
-            const from = uciMove.slice(0, 2);
-            const to = uciMove.slice(2, 4);
-            const promotion = uciMove[4] || "q";
-
-            try {
-              const move = game.move({
-                from,
-                to,
-                promotion
-              });
-
-              if (move) {
-                lastMove = { from: move.from, to: move.to };
-              }
-            } catch (error) {
-              noticeElement.textContent =
-                "The bot returned an invalid move. Start a new game and try again.";
-            }
+          if (lastMove &&
+              (squareName === lastMove.from || squareName === lastMove.to)) {
+            square.classList.add("last-move");
           }
 
-          renderBoard();
-          maybeBotMove();
-        }
-      };
+          if (squareName === selectedSquare) square.classList.add("selected");
+          if (legalTargets.includes(squareName)) square.classList.add("legal");
+          if (piece) square.classList.add("has-piece");
 
-      engine.onerror = () => {
-        noticeElement.textContent =
-          "Stockfish failed to load. Check your internet connection and reload.";
-        statusElement.textContent = "Bot engine failed to load";
-      };
+          if (colIndex === 0) {
+            const rankLabel = document.createElement("span");
+            rankLabel.className = "coordinate";
+            rankLabel.textContent = rank;
+            square.appendChild(rankLabel);
+          }
 
-      engine.postMessage("uci");
+          if (rowIndex === 7) {
+            const fileLabel = document.createElement("span");
+            fileLabel.className = "file-label";
+            fileLabel.textContent = file;
+            square.appendChild(fileLabel);
+          }
 
-      function renderBoard() {
-        boardElement.innerHTML = "";
+          if (piece) {
+            const pieceElement = document.createElement("span");
+            pieceElement.className =
+              "piece " + (piece.color === "w" ? "white-piece" : "black-piece");
+            pieceElement.textContent = symbols[piece.color + piece.type];
+            square.appendChild(pieceElement);
+          }
 
-        const files = flipped ? "hgfedcba" : "abcdefgh";
-        const ranks = flipped
-          ? [1, 2, 3, 4, 5, 6, 7, 8]
-          : [8, 7, 6, 5, 4, 3, 2, 1];
-
-        ranks.forEach((rank, rowIndex) => {
-          [...files].forEach((file, colIndex) => {
-            const squareName = file + rank;
-            const piece = game.get(squareName);
-            const isLight = (rowIndex + colIndex) % 2 === 0;
-            const square = document.createElement("div");
-
-            square.className = "square " + (isLight ? "light" : "dark");
-
-            if (lastMove &&
-                (squareName === lastMove.from || squareName === lastMove.to)) {
-              square.classList.add("last-move");
-            }
-
-            if (squareName === selectedSquare) square.classList.add("selected");
-            if (legalTargets.includes(squareName)) square.classList.add("legal");
-            if (piece) square.classList.add("has-piece");
-
-            if (colIndex === 0) {
-              const rankLabel = document.createElement("span");
-              rankLabel.className = "coordinate";
-              rankLabel.textContent = rank;
-              square.appendChild(rankLabel);
-            }
-
-            if (rowIndex === 7) {
-              const fileLabel = document.createElement("span");
-              fileLabel.className = "file-label";
-              fileLabel.textContent = file;
-              square.appendChild(fileLabel);
-            }
-
-            if (piece) {
-              const pieceElement = document.createElement("span");
-              pieceElement.className =
-                "piece " + (piece.color === "w" ? "white-piece" : "black-piece");
-              pieceElement.textContent = symbols[piece.color + piece.type];
-              square.appendChild(pieceElement);
-            }
-
-            square.addEventListener("click", () => handleSquareClick(squareName));
-            boardElement.appendChild(square);
-          });
+          square.addEventListener("click", () => handleSquareClick(squareName));
+          boardElement.appendChild(square);
         });
-
-        updatePanel();
-      }
-
-      function handleSquareClick(squareName) {
-        if (botBusy || !engineReady || game.game_over()) return;
-        if (game.turn() !== humanSideSelect.value) return;
-
-        const piece = game.get(squareName);
-
-        if (selectedSquare && legalTargets.includes(squareName)) {
-          try {
-            const move = game.move({
-              from: selectedSquare,
-              to: squareName,
-              promotion: "q"
-            });
-
-            if (move) lastMove = { from: move.from, to: move.to };
-          } catch (error) {
-            // Ignore invalid moves.
-          }
-
-          selectedSquare = null;
-          legalTargets = [];
-          renderBoard();
-          maybeBotMove();
-          return;
-        }
-
-        if (piece && piece.color === game.turn()) {
-          selectedSquare = squareName;
-          legalTargets = game.moves({
-            square: squareName,
-            verbose: true
-          }).map(move => move.to);
-        } else {
-          selectedSquare = null;
-          legalTargets = [];
-        }
-
-        renderBoard();
-      }
-
-      function maybeBotMove() {
-        if (!engineReady || botBusy || game.game_over()) return;
-        if (game.turn() === humanSideSelect.value) return;
-
-        botBusy = true;
-        statusElement.textContent = "Bot is thinking...";
-
-        const approximateElo = Number(eloSlider.value);
-        const skill = Math.max(
-          0,
-          Math.min(20, Math.round((approximateElo - 300) / 135))
-        );
-
-        // Skill Level controls imperfect play; search depth increases with strength.
-        const depth = Math.max(
-          1,
-          Math.min(18, Math.round(2 + (approximateElo - 300) / 180))
-        );
-
-        engine.postMessage("stop");
-        engine.postMessage("setoption name Skill Level value " + skill);
-        engine.postMessage("position fen " + game.fen());
-        engine.postMessage("go depth " + depth);
-      }
-
-      function updatePanel() {
-        const turn = game.turn() === "w" ? "White" : "Black";
-        const history = game.history();
-
-        if (game.in_checkmate()) {
-          statusElement.textContent =
-            "Checkmate. " + (turn === "White" ? "Black" : "White") + " wins";
-        } else if (game.in_draw()) {
-          statusElement.textContent = "Draw";
-        } else if (botBusy) {
-          statusElement.textContent = "Bot is thinking...";
-        } else if (game.in_check()) {
-          statusElement.textContent = turn + " is in check";
-        } else {
-          statusElement.textContent = turn + " to move";
-        }
-
-        if (history.length === 0) {
-          moveListElement.textContent = "No moves yet.";
-        } else {
-          moveListElement.innerHTML = "";
-
-          for (let i = 0; i < history.length; i += 2) {
-            const row = document.createElement("div");
-            row.className = "move-row";
-
-            const number = document.createElement("span");
-            number.className = "move-number";
-            number.textContent = (Math.floor(i / 2) + 1) + ".";
-
-            const whiteMove = document.createElement("span");
-            whiteMove.textContent = history[i];
-
-            const blackMove = document.createElement("span");
-            blackMove.textContent = history[i + 1] || "";
-
-            row.append(number, whiteMove, blackMove);
-            moveListElement.appendChild(row);
-          }
-        }
-
-        moveCountElement.textContent =
-          history.length + (history.length === 1 ? " move" : " moves");
-      }
-
-      document.getElementById("undo").addEventListener("click", () => {
-        if (botBusy) return;
-
-        // Undo the bot's last move and the player's move before it.
-        if (game.history().length > 0) game.undo();
-        if (game.history().length > 0) game.undo();
-
-        lastMove = null;
-        selectedSquare = null;
-        legalTargets = [];
-        renderBoard();
       });
 
-      document.getElementById("new-game").addEventListener("click", () => {
-        game = new Chess();
-        lastMove = null;
-        selectedSquare = null;
-        legalTargets = [];
-        botBusy = false;
-        engine.postMessage("stop");
-        noticeElement.textContent = "New standard chess game.";
-        renderBoard();
-        maybeBotMove();
-      });
+      updatePanel();
+    }
 
-      document.getElementById("flip").addEventListener("click", () => {
-        flipped = !flipped;
-        renderBoard();
-      });
+    function handleSquareClick(squareName) {
+      const piece = game.get(squareName);
 
-      document.getElementById("copy").addEventListener("click", async () => {
+      if (selectedSquare && legalTargets.includes(squareName)) {
         try {
-          await navigator.clipboard.writeText(game.fen());
-          noticeElement.textContent = "Position copied.";
+          const move = game.move({
+            from: selectedSquare,
+            to: squareName,
+            promotion: "q"
+          });
+
+          if (move) lastMove = { from: move.from, to: move.to };
         } catch (error) {
-          noticeElement.textContent =
-            "Could not copy. Your browser may block clipboard access.";
+          // Invalid moves are ignored.
         }
-      });
 
-      eloSlider.addEventListener("input", () => {
-        eloValue.textContent = eloSlider.value + " Elo (approx.)";
-      });
-
-      humanSideSelect.addEventListener("change", () => {
-        flipped = humanSideSelect.value === "b";
         selectedSquare = null;
         legalTargets = [];
         renderBoard();
-        maybeBotMove();
-      });
+        return;
+      }
+
+      if (piece && piece.color === game.turn()) {
+        selectedSquare = squareName;
+        legalTargets = game.moves({
+          square: squareName,
+          verbose: true
+        }).map(move => move.to);
+      } else {
+        selectedSquare = null;
+        legalTargets = [];
+      }
 
       renderBoard();
-    })();
+    }
+
+    function updatePanel() {
+      const history = game.history();
+      const turn = game.turn() === "w" ? "White" : "Black";
+
+      if (game.in_checkmate()) {
+        const winner = turn === "White" ? "Black" : "White";
+        statusElement.textContent = "Checkmate. " + winner + " wins";
+      } else if (game.in_draw()) {
+        statusElement.textContent = "Draw";
+      } else if (game.in_check()) {
+        statusElement.textContent = turn + " is in check";
+      } else {
+        statusElement.textContent = turn + " to move";
+      }
+
+      if (history.length === 0) {
+        moveListElement.textContent = "No moves yet.";
+      } else {
+        moveListElement.innerHTML = "";
+
+        for (let i = 0; i < history.length; i += 2) {
+          const row = document.createElement("div");
+          row.className = "move-row";
+
+          const number = document.createElement("span");
+          number.className = "move-number";
+          number.textContent = (Math.floor(i / 2) + 1) + ".";
+
+          const whiteMove = document.createElement("span");
+          whiteMove.textContent = history[i];
+
+          const blackMove = document.createElement("span");
+          blackMove.textContent = history[i + 1] || "";
+
+          row.append(number, whiteMove, blackMove);
+          moveListElement.appendChild(row);
+        }
+      }
+
+      moveCountElement.textContent =
+        history.length + (history.length === 1 ? " move" : " moves");
+    }
+
+    document.getElementById("undo").addEventListener("click", () => {
+      if (game.undo()) {
+        lastMove = null;
+        selectedSquare = null;
+        legalTargets = [];
+        renderBoard();
+      }
+    });
+
+    document.getElementById("new-game").addEventListener("click", () => {
+      game = new Chess();
+      lastMove = null;
+      selectedSquare = null;
+      legalTargets = [];
+      noticeElement.textContent = "A new standard chess game started.";
+      renderBoard();
+    });
+
+    document.getElementById("flip").addEventListener("click", () => {
+      flipped = !flipped;
+      renderBoard();
+    });
+
+    document.getElementById("copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(game.fen());
+        noticeElement.textContent = "Position copied.";
+      } catch (error) {
+        noticeElement.textContent =
+          "Could not copy. Your browser may block clipboard access.";
+      }
+    });
+
+    renderBoard();
   </script>
 </body>
 </html>
