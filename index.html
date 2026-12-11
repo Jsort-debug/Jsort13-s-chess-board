@@ -1,21 +1,20 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10121b">
+  <meta name="theme-color" content="#0b0e18">
   <title>Jsort13's Chess Board</title>
 
   <style>
     :root {
       color-scheme: dark;
-      --bg: #10121b;
-      --panel: #191c29;
-      --panel-light: #222638;
+      --bg: #0b0e18;
+      --panel: rgba(22, 26, 41, 0.94);
+      --panel-light: #242a40;
       --text: #f3f4fb;
       --muted: #a4a9bc;
-      --line: #30354a;
+      --line: #333a52;
       --light-square: #d7d9e8;
       --dark-square: #656b89;
       --last-move: rgba(255, 220, 92, 0.48);
@@ -33,8 +32,10 @@
       padding: 28px 18px;
       color: var(--text);
       background:
-        radial-gradient(ellipse at 50% 0%, rgba(107, 81, 206, 0.17), transparent 45%),
-        var(--bg);
+        radial-gradient(ellipse at 18% 12%, rgba(80, 107, 190, 0.22), transparent 34%),
+        radial-gradient(ellipse at 85% 22%, rgba(132, 82, 205, 0.2), transparent 38%),
+        radial-gradient(ellipse at 50% 100%, rgba(42, 105, 121, 0.15), transparent 40%),
+        #0b0e18;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
 
@@ -67,7 +68,7 @@
       color: white;
       background: linear-gradient(135deg, #a68cff, #6552ce);
       border-radius: 14px;
-      box-shadow: 0 8px 25px rgba(115, 91, 220, 0.25);
+      box-shadow: 0 8px 25px rgba(115, 91, 220, 0.3);
       font-size: 24px;
     }
 
@@ -90,7 +91,6 @@
       align-items: start;
     }
 
-    /* The board gets a definite width and a fixed 1:1 shape. */
     .board-wrap {
       width: 100%;
       max-width: 760px;
@@ -99,7 +99,8 @@
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 18px;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
     }
 
     .board {
@@ -124,7 +125,7 @@
       overflow: hidden;
       border: 0;
       cursor: pointer;
-      transition: filter 120ms ease;
+      transition: filter 140ms ease;
     }
 
     .square.light {
@@ -158,7 +159,10 @@
     .piece {
       position: relative;
       z-index: 1;
-      display: block;
+      width: 82%;
+      height: 82%;
+      display: grid;
+      place-items: center;
       font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif;
       font-size: clamp(28px, 6.2vw, 72px);
       line-height: 1;
@@ -168,17 +172,26 @@
 
     .piece.white {
       color: #fffdf6;
+      background: radial-gradient(circle, #44485f 0 62%, #303449 75%);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 50%;
       text-shadow:
         0 2px 0 #34364a,
         1px 3px 4px rgba(0, 0, 0, 0.55);
       -webkit-text-stroke: 0.5px #42445a;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
     }
 
     .piece.black {
-      color: #222431;
+      color: #202332;
       text-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.28),
-        1px 3px 3px rgba(0, 0, 0, 0.3);
+        0 1px 0 rgba(255, 255, 255, 0.3),
+        1px 3px 3px rgba(0, 0, 0, 0.35);
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+    }
+
+    .piece.just-moved {
+      animation: move-pop 240ms cubic-bezier(.2, .8, .2, 1) both;
     }
 
     .legal-dot {
@@ -224,7 +237,8 @@
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 16px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(12px);
     }
 
     .status-label {
@@ -268,8 +282,12 @@
     }
 
     .control:hover {
-      background: #30354c;
+      background: #343b55;
       transform: translateY(-1px);
+    }
+
+    .control:active {
+      transform: translateY(0);
     }
 
     .control.primary {
@@ -300,7 +318,7 @@
       overflow-y: auto;
       padding: 9px;
       color: var(--muted);
-      background: #11131d;
+      background: rgba(12, 14, 24, 0.8);
       border: 1px solid var(--line);
       border-radius: 10px;
       font-size: 12px;
@@ -341,10 +359,24 @@
 
     @keyframes piece-appear {
       from {
-        opacity: 0.5;
+        opacity: 0.55;
         transform: scale(0.82);
       }
       to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes move-pop {
+      0% {
+        opacity: 0.7;
+        transform: scale(0.82) translateY(-5px);
+      }
+      70% {
+        transform: scale(1.08) translateY(0);
+      }
+      100% {
         opacity: 1;
         transform: scale(1);
       }
@@ -458,6 +490,11 @@
       const moveCountElement = document.getElementById("moveCount");
       const noticeElement = document.getElementById("libraryNotice");
 
+      if (!boardElement || !statusElement || !movesListElement || !moveCountElement) {
+        document.body.textContent = "Chess page setup error: required elements are missing.";
+        return;
+      }
+
       if (typeof Chess === "undefined") {
         statusElement.textContent = "Chess rules could not load.";
         noticeElement.textContent =
@@ -467,12 +504,12 @@
 
       const game = new Chess();
       const files = "abcdefgh";
-      const glyphs = {
+      const symbols = {
         wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
         bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
       };
 
-      let selectedSquare = null;
+      let selected = null;
       let legalMoves = [];
       let flipped = false;
       let lastMove = null;
@@ -483,48 +520,47 @@
         return files[fileIndex] + rank;
       }
 
-      function renderBoard() {
+      function drawBoard() {
         boardElement.replaceChildren();
 
         for (let row = 0; row < 8; row++) {
           for (let col = 0; col < 8; col++) {
-            const squareName = getSquareName(row, col);
-            const piece = game.get(squareName);
+            const name = getSquareName(row, col);
+            const piece = game.get(name);
             const square = document.createElement("button");
 
             square.type = "button";
             square.className =
-              `square ${((row + col) % 2 === 0) ? "light" : "dark"}`;
+              "square " + ((row + col) % 2 === 0 ? "light" : "dark");
             square.setAttribute("role", "gridcell");
-            square.setAttribute(
-              "aria-label",
-              `\({squareName}\){piece ? `, \({piece.color === "w" ? "white" : "black"} \){piece.type}` : ""}`
-            );
 
-            if (
-              lastMove &&
-              (squareName === lastMove.from || squareName === lastMove.to)
-            ) {
+            const pieceDescription = piece
+              ? ", " + (piece.color === "w" ? "white " : "black ") + piece.type
+              : "";
+            square.setAttribute("aria-label", name + pieceDescription);
+
+            if (lastMove && (name === lastMove.from || name === lastMove.to)) {
               square.classList.add("last-move");
             }
 
-            if (squareName === selectedSquare) {
+            if (name === selected) {
               square.classList.add("selected");
             }
 
             if (piece) {
               const pieceElement = document.createElement("span");
               pieceElement.className =
-                `piece ${piece.color === "w" ? "white" : "black"}`;
-              pieceElement.textContent = glyphs[piece.color + piece.type];
+                "piece " + (piece.color === "w" ? "white" : "black");
+
+              if (lastMove && name === lastMove.to) {
+                pieceElement.classList.add("just-moved");
+              }
+
+              pieceElement.textContent = symbols[piece.color + piece.type];
               square.appendChild(pieceElement);
             }
 
-            const isLegalDestination = legalMoves.some(
-              (move) => move.to === squareName
-            );
-
-            if (isLegalDestination) {
+            if (legalMoves.some(move => move.to === name)) {
               const marker = document.createElement("span");
               marker.className = piece ? "legal-capture" : "legal-dot";
               square.appendChild(marker);
@@ -533,32 +569,68 @@
             if (col === 0) {
               const rankLabel = document.createElement("span");
               rankLabel.className = "coordinate rank";
-              rankLabel.textContent = squareName[1];
+              rankLabel.textContent = name[1];
               square.appendChild(rankLabel);
             }
 
             if (row === 7) {
               const fileLabel = document.createElement("span");
               fileLabel.className = "coordinate file";
-              fileLabel.textContent = squareName[0];
+              fileLabel.textContent = name[0];
               square.appendChild(fileLabel);
             }
 
-            square.addEventListener("click", () => handleSquareClick(squareName));
+            square.addEventListener("click", () => selectSquare(name));
             boardElement.appendChild(square);
           }
         }
 
-        renderStatus();
-        renderHistory();
+        updateStatus();
+        updateHistory();
       }
 
-      function renderStatus() {
+      function selectSquare(name) {
+        if (game.game_over()) return;
+
+        if (selected) {
+          const chosenMove = legalMoves.find(move => move.to === name);
+
+          if (chosenMove) {
+            const move = game.move({
+              from: selected,
+              to: name,
+              promotion: "q"
+            });
+
+            if (move) {
+              lastMove = { from: move.from, to: move.to };
+              selected = null;
+              legalMoves = [];
+              drawBoard();
+              return;
+            }
+          }
+        }
+
+        const piece = game.get(name);
+
+        if (piece && piece.color === game.turn()) {
+          selected = name;
+          legalMoves = game.moves({ square: name, verbose: true });
+        } else {
+          selected = null;
+          legalMoves = [];
+        }
+
+        drawBoard();
+      }
+
+      function updateStatus() {
         statusElement.classList.remove("check");
 
         if (game.in_checkmate()) {
           const winner = game.turn() === "w" ? "Black" : "White";
-          statusElement.textContent = `Checkmate. ${winner} wins!`;
+          statusElement.textContent = "Checkmate. " + winner + " wins!";
           return;
         }
 
@@ -582,31 +654,31 @@
           return;
         }
 
-        const sideToMove = game.turn() === "w" ? "White" : "Black";
+        const side = game.turn() === "w" ? "White" : "Black";
 
         if (game.in_check()) {
-          statusElement.textContent = `${sideToMove} to move · Check!`;
+          statusElement.textContent = side + " to move · Check!";
           statusElement.classList.add("check");
         } else {
-          statusElement.textContent = `${sideToMove} to move`;
+          statusElement.textContent = side + " to move";
         }
       }
 
-      function renderHistory() {
+      function updateHistory() {
         const history = game.history();
         movesListElement.replaceChildren();
 
-        for (let index = 0; index < history.length; index += 2) {
+        for (let i = 0; i < history.length; i += 2) {
           const number = document.createElement("span");
           number.className = "move-number";
-          number.textContent = `${Math.floor(index / 2) + 1}.`;
+          number.textContent = Math.floor(i / 2) + 1 + ".";
           movesListElement.appendChild(number);
 
           const whiteMove = document.createElement("span");
           whiteMove.className = "move";
-          whiteMove.textContent = history[index];
+          whiteMove.textContent = history[i];
 
-          if (index === history.length - 1) {
+          if (i === history.length - 1) {
             whiteMove.classList.add("latest");
           }
 
@@ -614,9 +686,9 @@
 
           const blackMove = document.createElement("span");
           blackMove.className = "move";
-          blackMove.textContent = history[index + 1] || "";
+          blackMove.textContent = history[i + 1] || "";
 
-          if (index + 1 === history.length - 1) {
+          if (i + 1 === history.length - 1) {
             blackMove.classList.add("latest");
           }
 
@@ -624,65 +696,22 @@
         }
 
         moveCountElement.textContent =
-          `\({history.length} \){history.length === 1 ? "move" : "moves"}`;
+          history.length + (history.length === 1 ? " move" : " moves");
         movesListElement.scrollTop = movesListElement.scrollHeight;
-      }
-
-      function handleSquareClick(squareName) {
-        if (game.game_over()) return;
-
-        if (selectedSquare) {
-          const chosenMove = legalMoves.find(
-            (move) => move.to === squareName
-          );
-
-          if (chosenMove) {
-            const move = game.move({
-              from: selectedSquare,
-              to: squareName,
-              promotion: "q"
-            });
-
-            if (move) {
-              lastMove = { from: move.from, to: move.to };
-              selectedSquare = null;
-              legalMoves = [];
-              renderBoard();
-              return;
-            }
-          }
-        }
-
-        const piece = game.get(squareName);
-
-        if (piece && piece.color === game.turn()) {
-          selectedSquare = squareName;
-          legalMoves = game.moves({
-            square: squareName,
-            verbose: true
-          });
-        } else {
-          selectedSquare = null;
-          legalMoves = [];
-        }
-
-        renderBoard();
       }
 
       document.getElementById("newGame").addEventListener("click", () => {
         game.reset();
-        selectedSquare = null;
+        selected = null;
         legalMoves = [];
         lastMove = null;
-        renderBoard();
+        drawBoard();
       });
 
       document.getElementById("undo").addEventListener("click", () => {
-        const undoneMove = game.undo();
+        if (!game.undo()) return;
 
-        if (!undoneMove) return;
-
-        selectedSquare = null;
+        selected = null;
         legalMoves = [];
 
         const history = game.history({ verbose: true });
@@ -692,12 +721,12 @@
           ? { from: previousMove.from, to: previousMove.to }
           : null;
 
-        renderBoard();
+        drawBoard();
       });
 
       document.getElementById("flip").addEventListener("click", () => {
         flipped = !flipped;
-        renderBoard();
+        drawBoard();
       });
 
       document.getElementById("copyFen").addEventListener("click", async () => {
@@ -707,245 +736,12 @@
           await navigator.clipboard.writeText(fen);
           noticeElement.textContent = "Position copied as FEN.";
         } catch {
-          noticeElement.textContent = `Copy this position (FEN): ${fen}`;
+          noticeElement.textContent = "Position (FEN): " + fen;
         }
       });
 
-      renderBoard();
+      drawBoard();
     })();
   </script>
 </body>
 </html>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script>
-(() => {
-  const board = document.getElementById("board");
-  const status = document.getElementById("status");
-  const historyList = document.getElementById("movesList");
-  const moveCount = document.getElementById("moveCount");
-  const notice = document.getElementById("libraryNotice");
-
-  if (!board || !status || !historyList || !moveCount) {
-    document.body.innerHTML =
-      "<p style='color:white;padding:20px'>Chess page setup error: required board elements are missing.</p>";
-    return;
-  }
-
-  if (typeof Chess === "undefined") {
-    status.textContent = "Chess rules could not load.";
-    notice.textContent =
-      "The rules library did not load. Check your internet connection, then reload the page.";
-    return;
-  }
-
-  const game = new Chess();
-  const files = "abcdefgh";
-  const symbols = {
-    wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
-    bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
-  };
-
-  let selected = null;
-  let legalMoves = [];
-  let flipped = false;
-  let lastMove = null;
-
-  function squareName(row, col) {
-    const file = flipped ? 7 - col : col;
-    const rank = flipped ? row + 1 : 8 - row;
-    return files[file] + rank;
-  }
-
-  function drawBoard() {
-    board.replaceChildren();
-
-    for (let row = 0; row < 8; row++) {
-      for (let col = 0; col < 8; col++) {
-        const name = squareName(row, col);
-        const piece = game.get(name);
-        const square = document.createElement("button");
-
-        square.type = "button";
-        square.className =
-          "square " + ((row + col) % 2 === 0 ? "light" : "dark");
-        square.setAttribute("role", "gridcell");
-        square.setAttribute(
-          "aria-label",
-          name + (piece ? ", " + (piece.color === "w" ? "white " : "black ") + piece.type : "")
-        );
-
-        if (lastMove && (name === lastMove.from || name === lastMove.to)) {
-          square.classList.add("last-move");
-        }
-
-        if (name === selected) {
-          square.classList.add("selected");
-        }
-
-        if (piece) {
-          const pieceElement = document.createElement("span");
-          pieceElement.className =
-            "piece " + (piece.color === "w" ? "white" : "black");
-          pieceElement.textContent = symbols[piece.color + piece.type];
-          square.appendChild(pieceElement);
-        }
-
-        if (legalMoves.some(move => move.to === name)) {
-          const marker = document.createElement("span");
-          marker.className = piece ? "legal-capture" : "legal-dot";
-          square.appendChild(marker);
-        }
-
-        if (col === 0) {
-          const rankLabel = document.createElement("span");
-          rankLabel.className = "coordinate rank";
-          rankLabel.textContent = name[1];
-          square.appendChild(rankLabel);
-        }
-
-        if (row === 7) {
-          const fileLabel = document.createElement("span");
-          fileLabel.className = "coordinate file";
-          fileLabel.textContent = name[0];
-          square.appendChild(fileLabel);
-        }
-
-        square.addEventListener("click", () => selectSquare(name));
-        board.appendChild(square);
-      }
-    }
-
-    updateStatus();
-    updateHistory();
-  }
-
-  function selectSquare(name) {
-    if (game.game_over()) return;
-
-    if (selected) {
-      const chosenMove = legalMoves.find(move => move.to === name);
-
-      if (chosenMove) {
-        const move = game.move({
-          from: selected,
-          to: name,
-          promotion: "q"
-        });
-
-        if (move) {
-          lastMove = { from: move.from, to: move.to };
-          selected = null;
-          legalMoves = [];
-          drawBoard();
-          return;
-        }
-      }
-    }
-
-    const piece = game.get(name);
-
-    if (piece && piece.color === game.turn()) {
-      selected = name;
-      legalMoves = game.moves({ square: name, verbose: true });
-    } else {
-      selected = null;
-      legalMoves = [];
-    }
-
-    drawBoard();
-  }
-
-  function updateStatus() {
-    status.classList.remove("check");
-
-    if (game.in_checkmate()) {
-      status.textContent =
-        "Checkmate. " + (game.turn() === "w" ? "Black" : "White") + " wins!";
-    } else if (game.in_stalemate()) {
-      status.textContent = "Draw by stalemate.";
-    } else if (game.in_threefold_repetition()) {
-      status.textContent = "Draw by threefold repetition.";
-    } else if (game.insufficient_material()) {
-      status.textContent = "Draw by insufficient material.";
-    } else if (game.in_draw()) {
-      status.textContent = "Draw.";
-    } else {
-      const side = game.turn() === "w" ? "White" : "Black";
-      if (game.in_check()) {
-        status.textContent = side + " to move · Check!";
-        status.classList.add("check");
-      } else {
-        status.textContent = side + " to move";
-      }
-    }
-  }
-
-  function updateHistory() {
-    const history = game.history();
-    historyList.replaceChildren();
-
-    for (let i = 0; i < history.length; i += 2) {
-      const number = document.createElement("span");
-      number.className = "move-number";
-      number.textContent = Math.floor(i / 2) + 1 + ".";
-      historyList.appendChild(number);
-
-      const whiteMove = document.createElement("span");
-      whiteMove.className = "move";
-      whiteMove.textContent = history[i];
-      if (i === history.length - 1) whiteMove.classList.add("latest");
-      historyList.appendChild(whiteMove);
-
-      const blackMove = document.createElement("span");
-      blackMove.className = "move";
-      blackMove.textContent = history[i + 1] || "";
-      if (i + 1 === history.length - 1) blackMove.classList.add("latest");
-      historyList.appendChild(blackMove);
-    }
-
-    moveCount.textContent =
-      history.length + (history.length === 1 ? " move" : " moves");
-    historyList.scrollTop = historyList.scrollHeight;
-  }
-
-  document.getElementById("newGame").addEventListener("click", () => {
-    game.reset();
-    selected = null;
-    legalMoves = [];
-    lastMove = null;
-    drawBoard();
-  });
-
-  document.getElementById("undo").addEventListener("click", () => {
-    if (!game.undo()) return;
-
-    selected = null;
-    legalMoves = [];
-    const moves = game.history({ verbose: true });
-    const previous = moves[moves.length - 1];
-    lastMove = previous ? { from: previous.from, to: previous.to } : null;
-    drawBoard();
-  });
-
-  document.getElementById("flip").addEventListener("click", () => {
-    flipped = !flipped;
-    drawBoard();
-  });
-
-  document.getElementById("copyFen").addEventListener("click", async () => {
-    const fen = game.fen();
-
-    try {
-      await navigator.clipboard.writeText(fen);
-      notice.textContent = "Position copied as FEN.";
-    } catch {
-      notice.textContent = "Position (FEN): " + fen;
-    }
-  });
-
-  drawBoard();
-})();
-</script>
-
-
-
