@@ -745,3 +745,745 @@
   </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e18">
+  <title>Jsort13's Chess Board</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --panel: rgba(22, 26, 41, 0.94);
+      --panel-light: #242a40;
+      --text: #f3f4fb;
+      --muted: #a4a9bc;
+      --line: #333a52;
+      --light-square: #d7d9e8;
+      --dark-square: #656b89;
+      --last-move: rgba(255, 220, 92, 0.48);
+      --selected: rgba(166, 140, 255, 0.72);
+      --legal: rgba(30, 35, 54, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 18px;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 18% 12%, rgba(80, 107, 190, 0.22), transparent 34%),
+        radial-gradient(ellipse at 85% 22%, rgba(132, 82, 205, 0.2), transparent 38%),
+        radial-gradient(ellipse at 50% 100%, rgba(42, 105, 121, 0.15), transparent 40%),
+        #0b0e18;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      width: min(100%, 1220px);
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .brand-mark {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: linear-gradient(135deg, #a68cff, #6552ce);
+      border-radius: 14px;
+      box-shadow: 0 8px 25px rgba(115, 91, 220, 0.3);
+      font-size: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 5vw, 36px);
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .game {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .board-wrap {
+      width: 100%;
+      max-width: 760px;
+      justify-self: center;
+      padding: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
+    }
+
+    .board {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      overflow: hidden;
+      border-radius: 10px;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .square {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      cursor: pointer;
+      transition: filter 140ms ease;
+    }
+
+    .square.light {
+      background: var(--light-square);
+    }
+
+    .square.dark {
+      background: var(--dark-square);
+    }
+
+    .square:hover {
+      filter: brightness(1.12);
+    }
+
+    .square.last-move::before,
+    .square.selected::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+    }
+
+    .square.last-move::before {
+      background: var(--last-move);
+    }
+
+    .square.selected::before {
+      background: var(--selected);
+    }
+
+    /* Piece images stay transparent, showing only the piece artwork. */
+    .piece {
+      position: relative;
+      z-index: 1;
+      width: 82%;
+      height: 82%;
+      display: block;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      animation: piece-appear 180ms ease-out both;
+    }
+
+    .piece.just-moved {
+      animation: move-pop 240ms cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+    .legal-dot {
+      position: absolute;
+      z-index: 2;
+      width: 22%;
+      aspect-ratio: 1;
+      background: var(--legal);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .legal-capture {
+      position: absolute;
+      z-index: 2;
+      inset: 5%;
+      border: clamp(3px, 0.6vw, 6px) solid var(--legal);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .coordinate {
+      position: absolute;
+      z-index: 3;
+      color: rgba(20, 22, 32, 0.72);
+      font-size: clamp(8px, 1.2vw, 13px);
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    .coordinate.rank {
+      top: 3px;
+      left: 4px;
+    }
+
+    .coordinate.file {
+      right: 4px;
+      bottom: 2px;
+    }
+
+    .panel {
+      padding: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(12px);
+    }
+
+    .status-label {
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .status {
+      min-height: 48px;
+      margin: 0;
+      font-size: 17px;
+      font-weight: 750;
+      line-height: 1.4;
+    }
+
+    .status.check {
+      color: #ff9a9a;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 15px;
+    }
+
+    .control {
+      padding: 10px 9px;
+      color: var(--text);
+      background: var(--panel-light);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    .control:hover {
+      background: #343b55;
+      transform: translateY(-1px);
+    }
+
+    .control:active {
+      transform: translateY(0);
+    }
+
+    .control.primary {
+      color: white;
+      background: #6b55db;
+      border-color: #7965e4;
+    }
+
+    .control.primary:hover {
+      background: #806cf0;
+    }
+
+    .moves-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 21px 0 9px;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .moves-list {
+      max-height: 250px;
+      display: grid;
+      grid-template-columns: 35px 1fr 1fr;
+      align-content: start;
+      gap: 3px 6px;
+      overflow-y: auto;
+      padding: 9px;
+      color: var(--muted);
+      background: rgba(12, 14, 24, 0.8);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .move-number {
+      color: #747b93;
+    }
+
+    .move {
+      padding: 3px 5px;
+      color: var(--text);
+      border-radius: 5px;
+    }
+
+    .move.latest {
+      color: #e1d8ff;
+      background: #332b56;
+    }
+
+    .help {
+      margin: 13px 1px 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .notice {
+      margin-top: 14px;
+      padding: 10px 11px;
+      color: #d5ccff;
+      background: #28233e;
+      border: 1px solid #3b345c;
+      border-radius: 10px;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    @keyframes piece-appear {
+      from {
+        opacity: 0.55;
+        transform: scale(0.82);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes move-pop {
+      0% {
+        opacity: 0.7;
+        transform: scale(0.82) translateY(-5px);
+      }
+      70% {
+        transform: scale(1.08) translateY(0);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .game {
+        grid-template-columns: minmax(0, 1fr) 250px;
+        gap: 16px;
+      }
+
+      .board-wrap {
+        padding: 9px;
+      }
+    }
+
+    @media (max-width: 700px) {
+      body {
+        padding: 18px 12px;
+      }
+
+      .game {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .board-wrap {
+        width: min(100%, 680px);
+        padding: 8px;
+      }
+
+      .panel {
+        padding: 15px;
+      }
+
+      .moves-list {
+        max-height: 180px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">♞</span>
+        <h1>Jsort13's Chess Board</h1>
+      </div>
+      <p class="subtitle">A two-player chess board with legal moves and piece animations.</p>
+    </header>
+
+    <section class="game" aria-label="Chess game">
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+      </div>
+
+      <aside class="panel">
+        <p class="status-label">Game status</p>
+        <p class="status" id="status" aria-live="polite">Loading chess...</p>
+
+        <div class="button-row">
+          <button class="control primary" id="newGame" type="button">New game</button>
+          <button class="control" id="undo" type="button">Undo move</button>
+          <button class="control" id="flip" type="button">Flip board</button>
+          <button class="control" id="copyFen" type="button">Copy position</button>
+        </div>
+
+        <div class="moves-title">
+          <span>Move history</span>
+          <span id="moveCount" style="color: var(--muted); font-size: 11px">0 moves</span>
+        </div>
+
+        <div class="moves-list" id="movesList" aria-label="Move history"></div>
+
+        <p class="help">
+          Click or tap a piece, then select a highlighted square. Pawns promote to queens automatically.
+          This is a local two-player game, not online multiplayer.
+        </p>
+
+        <div class="notice" id="libraryNotice">
+          If chess rules fail to load, check your internet connection and reload this page.
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script>
+    (() => {
+      const boardElement = document.getElementById("board");
+      const statusElement = document.getElementById("status");
+      const movesListElement = document.getElementById("movesList");
+      const moveCountElement = document.getElementById("moveCount");
+      const noticeElement = document.getElementById("libraryNotice");
+
+      if (!boardElement || !statusElement || !movesListElement || !moveCountElement) {
+        document.body.textContent =
+          "Chess page setup error: required elements are missing.";
+        return;
+      }
+
+      if (typeof Chess === "undefined") {
+        statusElement.textContent = "Chess rules could not load.";
+        noticeElement.textContent =
+          "The chess rules library did not load. Check your internet connection, then reload the page.";
+        return;
+      }
+
+      const game = new Chess();
+      const files = "abcdefgh";
+
+      const pieceFiles = {
+        wk: "wK.png",
+        wq: "wQ.png",
+        wr: "wR.png",
+        wb: "wB.png",
+        wn: "wN.png",
+        wp: "wP.png",
+        bk: "bK.png",
+        bq: "bQ.png",
+        br: "bR.png",
+        bb: "bB.png",
+        bn: "bN.png",
+        bp: "bP.png"
+      };
+
+      let selected = null;
+      let legalMoves = [];
+      let flipped = false;
+      let lastMove = null;
+
+      function getSquareName(row, col) {
+        const fileIndex = flipped ? 7 - col : col;
+        const rank = flipped ? row + 1 : 8 - row;
+        return files[fileIndex] + rank;
+      }
+
+      function drawBoard() {
+        boardElement.replaceChildren();
+
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 8; col++) {
+            const name = getSquareName(row, col);
+            const piece = game.get(name);
+            const square = document.createElement("button");
+
+            square.type = "button";
+            square.className =
+              "square " + ((row + col) % 2 === 0 ? "light" : "dark");
+            square.setAttribute("role", "gridcell");
+
+            const pieceDescription = piece
+              ? ", " + (piece.color === "w" ? "white " : "black ") + piece.type
+              : "";
+            square.setAttribute("aria-label", name + pieceDescription);
+
+            if (lastMove && (name === lastMove.from || name === lastMove.to)) {
+              square.classList.add("last-move");
+            }
+
+            if (name === selected) {
+              square.classList.add("selected");
+            }
+
+            if (piece) {
+              const pieceElement = document.createElement("img");
+              pieceElement.className = "piece";
+              pieceElement.alt =
+                (piece.color === "w" ? "White " : "Black ") + piece.type;
+              pieceElement.draggable = false;
+
+              if (lastMove && name === lastMove.to) {
+                pieceElement.classList.add("just-moved");
+              }
+
+              const imageName = pieceFiles[piece.color + piece.type];
+              pieceElement.src = "pieces/" + imageName;
+
+              pieceElement.addEventListener("error", () => {
+                pieceElement.alt = "Missing piece image: pieces/" + imageName;
+                pieceElement.style.visibility = "hidden";
+                noticeElement.textContent =
+                  "A piece image is missing. Check the pieces folder and filenames (including capital letters).";
+              }, { once: true });
+
+              square.appendChild(pieceElement);
+            }
+
+            if (legalMoves.some(move => move.to === name)) {
+              const marker = document.createElement("span");
+              marker.className = piece ? "legal-capture" : "legal-dot";
+              square.appendChild(marker);
+            }
+
+            if (col === 0) {
+              const rankLabel = document.createElement("span");
+              rankLabel.className = "coordinate rank";
+              rankLabel.textContent = name[1];
+              square.appendChild(rankLabel);
+            }
+
+            if (row === 7) {
+              const fileLabel = document.createElement("span");
+              fileLabel.className = "coordinate file";
+              fileLabel.textContent = name[0];
+              square.appendChild(fileLabel);
+            }
+
+            square.addEventListener("click", () => selectSquare(name));
+            boardElement.appendChild(square);
+          }
+        }
+
+        updateStatus();
+        updateHistory();
+      }
+
+      function selectSquare(name) {
+        if (game.game_over()) return;
+
+        if (selected) {
+          const chosenMove = legalMoves.find(move => move.to === name);
+
+          if (chosenMove) {
+            const move = game.move({
+              from: selected,
+              to: name,
+              promotion: "q"
+            });
+
+            if (move) {
+              lastMove = { from: move.from, to: move.to };
+              selected = null;
+              legalMoves = [];
+              drawBoard();
+              return;
+            }
+          }
+        }
+
+        const piece = game.get(name);
+
+        if (piece && piece.color === game.turn()) {
+          selected = name;
+          legalMoves = game.moves({ square: name, verbose: true });
+        } else {
+          selected = null;
+          legalMoves = [];
+        }
+
+        drawBoard();
+      }
+
+      function updateStatus() {
+        statusElement.classList.remove("check");
+
+        if (game.in_checkmate()) {
+          const winner = game.turn() === "w" ? "Black" : "White";
+          statusElement.textContent = "Checkmate. " + winner + " wins!";
+          return;
+        }
+
+        if (game.in_stalemate()) {
+          statusElement.textContent = "Draw by stalemate.";
+          return;
+        }
+
+        if (game.in_threefold_repetition()) {
+          statusElement.textContent = "Draw by threefold repetition.";
+          return;
+        }
+
+        if (game.insufficient_material()) {
+          statusElement.textContent = "Draw by insufficient material.";
+          return;
+        }
+
+        if (game.in_draw()) {
+          statusElement.textContent = "Draw.";
+          return;
+        }
+
+        const side = game.turn() === "w" ? "White" : "Black";
+
+        if (game.in_check()) {
+          statusElement.textContent = side + " to move · Check!";
+          statusElement.classList.add("check");
+        } else {
+          statusElement.textContent = side + " to move";
+        }
+      }
+
+      function updateHistory() {
+        const history = game.history();
+        movesListElement.replaceChildren();
+
+        for (let i = 0; i < history.length; i += 2) {
+          const number = document.createElement("span");
+          number.className = "move-number";
+          number.textContent = Math.floor(i / 2) + 1 + ".";
+          movesListElement.appendChild(number);
+
+          const whiteMove = document.createElement("span");
+          whiteMove.className = "move";
+          whiteMove.textContent = history[i];
+
+          if (i === history.length - 1) {
+            whiteMove.classList.add("latest");
+          }
+
+          movesListElement.appendChild(whiteMove);
+
+          const blackMove = document.createElement("span");
+          blackMove.className = "move";
+          blackMove.textContent = history[i + 1] || "";
+
+          if (i + 1 === history.length - 1) {
+            blackMove.classList.add("latest");
+          }
+
+          movesListElement.appendChild(blackMove);
+        }
+
+        moveCountElement.textContent =
+          history.length + (history.length === 1 ? " move" : " moves");
+        movesListElement.scrollTop = movesListElement.scrollHeight;
+      }
+
+      document.getElementById("newGame").addEventListener("click", () => {
+        game.reset();
+        selected = null;
+        legalMoves = [];
+        lastMove = null;
+        noticeElement.textContent =
+          "If chess rules fail to load, check your internet connection and reload this page.";
+        drawBoard();
+      });
+
+      document.getElementById("undo").addEventListener("click", () => {
+        if (!game.undo()) return;
+
+        selected = null;
+        legalMoves = [];
+
+        const history = game.history({ verbose: true });
+        const previousMove = history[history.length - 1];
+
+        lastMove = previousMove
+          ? { from: previousMove.from, to: previousMove.to }
+          : null;
+
+        drawBoard();
+      });
+
+      document.getElementById("flip").addEventListener("click", () => {
+        flipped = !flipped;
+        drawBoard();
+      });
+
+      document.getElementById("copyFen").addEventListener("click", async () => {
+        const fen = game.fen();
+
+        try {
+          await navigator.clipboard.writeText(fen);
+          noticeElement.textContent = "Position copied as FEN.";
+        } catch {
+          noticeElement.textContent = "Position (FEN): " + fen;
+        }
+      });
+
+      drawBoard();
+    })();
+  </script>
+</body>
+</html>
