@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -71,21 +70,34 @@
 
     .piece {
       z-index: 1;
+      display: inline-block;
       line-height: 1;
-      font-family: "DejaVu Sans", "Arial Unicode MS", serif;
+      font-family: "DejaVu Sans", "Arial Unicode MS", "Noto Sans Symbols 2", serif;
       font-size: clamp(32px, 6vw, 58px);
       user-select: none;
       pointer-events: none;
+      transform: translateY(-2%);
     }
 
+    /* Shading and highlights give every piece a consistent sculpted look. */
     .black-piece {
-      color: #191a27;
-      text-shadow: 1px 2px 2px #35374a;
+      color: #24232b;
+      text-shadow:
+        -1px -1px 0 #777681,
+        1px 1px 0 #11111a,
+        2px 3px 2px #30313d,
+        0 5px 5px rgb(0 0 0 / 35%);
+      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
     }
 
     .white-piece {
-      color: #fff;
-      text-shadow: 1px 2px 2px #55596b;
+      color: #f4f1e7;
+      text-shadow:
+        -1px -1px 0 #fff,
+        1px 1px 0 #a9a8aa,
+        2px 3px 2px #777986,
+        0 5px 5px rgb(0 0 0 / 35%);
+      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 30%));
     }
 
     .coordinate, .file-label {
@@ -116,10 +128,7 @@
       letter-spacing: 1px;
     }
 
-    h1 {
-      margin: 0 0 20px;
-      font-size: 16px;
-    }
+    h1 { margin: 0 0 20px; font-size: 16px; }
 
     .buttons {
       display: grid;
@@ -140,10 +149,7 @@
     }
 
     button:hover { filter: brightness(1.2); }
-    button.primary {
-      border-color: #7058e8;
-      background: #7058e8;
-    }
+    button.primary { border-color: #7058e8; background: #7058e8; }
 
     .history-title {
       display: flex;
@@ -259,7 +265,7 @@
       bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
     };
 
-    // Position shown in your screenshot, with White to move.
+    // Position from your screenshot, with White to move.
     const screenshotPosition =
       "rnb2bnr/ppp3pp/8/3pPN2/5p2/8/PPPPP1PP/RNBQKB1R w KQkq - 0 1";
 
@@ -293,10 +299,11 @@
           const square = document.createElement("div");
 
           square.className = "square " + (isLight ? "light" : "dark");
-          square.dataset.square = squareName;
 
-          if (lastMove &&
-              (squareName === lastMove.from || squareName === lastMove.to)) {
+          if (
+            lastMove &&
+            (squareName === lastMove.from || squareName === lastMove.to)
+          ) {
             square.classList.add("last-move");
           }
 
@@ -357,7 +364,7 @@
             lastMove = { from: move.from, to: move.to };
           }
         } catch (error) {
-          // Invalid moves are ignored.
+          // Ignore invalid moves.
         }
 
         selectedSquare = null;
@@ -456,7 +463,7 @@
         noticeElement.textContent = "Position copied.";
       } catch (error) {
         noticeElement.textContent =
-          "Could not copy the position. Your browser may block clipboard access.";
+          "Could not copy. Your browser may block clipboard access.";
       }
     });
 
