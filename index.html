@@ -113,7 +113,9 @@
     .light-square { background: #e7cda5; }
     .dark-square { background: #815044; }
 
-    .square.selected { box-shadow: inset 0 0 0 4px #f7d367; }
+    .square.selected {
+      box-shadow: inset 0 0 0 4px #f7d367;
+    }
 
     .square.last-move::after {
       content: "";
@@ -145,31 +147,33 @@
       z-index: 2;
       display: grid;
       place-items: center;
-      width: 88%;
-      height: 88%;
-      font-family: "DejaVu Sans", "Segoe UI Symbol", serif;
-      font-size: clamp(27px, 8vw, 70px);
+      width: 76%;
+      height: 76%;
+      border-radius: 50%;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(18px, 5vw, 42px);
+      font-weight: bold;
       line-height: 1;
       cursor: grab;
-      filter: drop-shadow(0 3px 2px #24100d9c);
       transition: transform 110ms ease, filter 110ms ease;
     }
 
     .piece:hover {
-      transform: translateY(-2px) scale(1.04);
-      filter: drop-shadow(0 5px 3px #24100dbb);
+      transform: translateY(-2px) scale(1.05);
     }
 
     .white-piece {
-      color: #fff2d6;
-      -webkit-text-stroke: 1px #8a6746;
-      text-shadow: 0 1px 0 #fff, 0 3px 1px #806446, 0 5px 8px #311b14a6;
+      color: #633d31;
+      border: 3px solid #fff0cf;
+      background: radial-gradient(circle at 35% 25%, #fff8e6, #e7c99a 72%, #b88760);
+      box-shadow: inset 0 2px 4px #ffffffaa, 0 3px 5px #39201999;
     }
 
     .black-piece {
-      color: #39232b;
-      -webkit-text-stroke: 1px #d4ae75;
-      text-shadow: 0 1px 0 #9c7660, 0 3px 1px #180d12, 0 5px 8px #1b1018b3;
+      color: #ffe8c2;
+      border: 3px solid #d5ad76;
+      background: radial-gradient(circle at 35% 25%, #82515a, #432632 72%, #25141d);
+      box-shadow: inset 0 2px 4px #ffffff33, 0 3px 5px #241018aa;
     }
 
     .moving-piece {
@@ -177,12 +181,27 @@
       z-index: 20;
       display: grid;
       place-items: center;
+      border-radius: 50%;
       pointer-events: none;
-      font-family: "DejaVu Sans", "Segoe UI Symbol", serif;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: bold;
       line-height: 1;
-      filter: drop-shadow(0 7px 5px #1b0c12b3);
       transition: left 170ms cubic-bezier(.2,.8,.25,1),
                   top 170ms cubic-bezier(.2,.8,.25,1);
+    }
+
+    .moving-piece.white-piece {
+      color: #633d31;
+      border: 3px solid #fff0cf;
+      background: radial-gradient(circle at 35% 25%, #fff8e6, #e7c99a 72%, #b88760);
+      box-shadow: inset 0 2px 4px #ffffffaa, 0 5px 9px #241018aa;
+    }
+
+    .moving-piece.black-piece {
+      color: #ffe8c2;
+      border: 3px solid #d5ad76;
+      background: radial-gradient(circle at 35% 25%, #82515a, #432632 72%, #25141d);
+      box-shadow: inset 0 2px 4px #ffffff33, 0 5px 9px #241018aa;
     }
 
     .controls {
@@ -204,7 +223,9 @@
       box-shadow: 0 4px 12px #200d14a3;
     }
 
-    button:hover { background: linear-gradient(#a14f54, #702e3b); }
+    button:hover {
+      background: linear-gradient(#a14f54, #702e3b);
+    }
 
     .cats {
       position: fixed;
@@ -223,6 +244,7 @@
     @media (max-width: 500px) {
       .cats { font-size: 27px; bottom: 7px; }
       .page { padding-top: 20px; }
+      .piece { border-width: 2px; }
     }
   </style>
 </head>
@@ -254,9 +276,10 @@
     const boardEl = document.getElementById("board");
     const statusEl = document.getElementById("status");
 
+    // Every piece has the same round design.
     const symbols = {
-      wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
-      bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
+      wk: "K", wq: "Q", wr: "R", wb: "B", wn: "N", wp: "P",
+      bk: "K", bq: "Q", br: "R", bb: "B", bn: "N", bp: "P"
     };
 
     let game = null;
@@ -272,39 +295,45 @@
       const files = flipped ? "hgfedcba" : "abcdefgh";
       const ranks = flipped ? "12345678" : "87654321";
       const result = [];
+
       for (const rank of ranks) {
         for (const file of files) result.push(file + rank);
       }
+
       return result;
     }
 
     function render() {
       boardEl.innerHTML = "";
-      const squares = orderedSquares();
 
-      squares.forEach((sq, index) => {
+      orderedSquares().forEach((square, index) => {
         const row = Math.floor(index / 8);
         const col = index % 8;
         const cell = document.createElement("div");
-        cell.className = "square " + ((row + col) % 2 ? "dark-square" : "light-square");
-        cell.dataset.square = sq;
 
-        if (selected === sq) cell.classList.add("selected");
-        if (lastMove && (lastMove.from === sq || lastMove.to === sq)) {
+        cell.className = "square " + ((row + col) % 2 ? "dark-square" : "light-square");
+        cell.dataset.square = square;
+
+        if (selected === square) cell.classList.add("selected");
+
+        if (lastMove && (lastMove.from === square || lastMove.to === square)) {
           cell.classList.add("last-move");
         }
-        if (legalTargets.includes(sq)) {
+
+        if (legalTargets.includes(square)) {
           cell.classList.add("legal");
-          if (game && game.get(sq)) cell.classList.add("has-piece");
+          if (game && game.get(square)) cell.classList.add("has-piece");
         }
 
-        const piece = game && game.get(sq);
+        const piece = game && game.get(square);
+
         if (piece) {
-          const el = document.createElement("div");
-          el.className = "piece " + (piece.color === "w" ? "white-piece" : "black-piece");
-          el.textContent = symbols[piece.color + piece.type];
-          el.dataset.square = sq;
-          cell.appendChild(el);
+          const pieceElement = document.createElement("div");
+          pieceElement.className =
+            "piece " + (piece.color === "w" ? "white-piece" : "black-piece");
+          pieceElement.textContent = symbols[piece.color + piece.type];
+          pieceElement.dataset.square = square;
+          cell.appendChild(pieceElement);
         }
 
         boardEl.appendChild(cell);
@@ -315,13 +344,15 @@
 
     function updateStatus() {
       if (!game) {
-        statusEl.textContent = "Chess rules did not load. Check your connection, then reload.";
+        statusEl.textContent =
+          "Chess rules did not load. Check your connection, then reload.";
         return;
       }
 
       if (game.game_over()) {
         if (game.in_checkmate()) {
-          statusEl.textContent = "Checkmate! " + (game.turn() === "w" ? "Black" : "White") + " wins.";
+          statusEl.textContent =
+            "Checkmate! " + (game.turn() === "w" ? "Black" : "White") + " wins.";
         } else if (game.in_draw()) {
           statusEl.textContent = "Draw game.";
         } else {
@@ -331,11 +362,13 @@
       }
 
       const player = game.turn() === "w" ? "White" : "Black";
-      statusEl.textContent = player + " to move" + (game.in_check() ? " · Check!" : "");
+      statusEl.textContent =
+        player + " to move" + (game.in_check() ? " · Check!" : "");
     }
 
     function selectSquare(square) {
       const piece = game.get(square);
+
       if (!piece || piece.color !== game.turn()) {
         selected = null;
         legalTargets = [];
@@ -343,6 +376,7 @@
         selected = square;
         legalTargets = game.moves({ square, verbose: true }).map(move => move.to);
       }
+
       render();
     }
 
@@ -368,29 +402,36 @@
       if (!piece || !startCell || !endCell) return;
 
       animating = true;
+
       const start = startCell.getBoundingClientRect();
       const end = endCell.getBoundingClientRect();
       const moving = document.createElement("div");
-      moving.className = "moving-piece " + (piece.color === "w" ? "white-piece" : "black-piece");
+
+      moving.className =
+        "moving-piece " + (piece.color === "w" ? "white-piece" : "black-piece");
       moving.textContent = symbols[piece.color + piece.type];
-      moving.style.width = start.width + "px";
-      moving.style.height = start.height + "px";
-      moving.style.fontSize = Math.min(start.width * .82, 70) + "px";
-      moving.style.left = start.left + "px";
-      moving.style.top = start.top + "px";
+      moving.style.width = start.width * .76 + "px";
+      moving.style.height = start.height * .76 + "px";
+      moving.style.fontSize = Math.min(start.width * .42, 42) + "px";
+      moving.style.left = start.left + start.width * .12 + "px";
+      moving.style.top = start.top + start.height * .12 + "px";
+
       document.body.appendChild(moving);
 
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        moving.style.left = end.left + "px";
-        moving.style.top = end.top + "px";
+        moving.style.left = end.left + end.width * .12 + "px";
+        moving.style.top = end.top + end.height * .12 + "px";
       }));
 
       setTimeout(() => {
         moving.remove();
 
-        // Promote a pawn to a queen automatically.
+        // Pawns promote to queens automatically.
         const madeMove = game.move({ from, to, promotion: "q" });
-        if (madeMove) lastMove = { from: madeMove.from, to: madeMove.to };
+
+        if (madeMove) {
+          lastMove = { from: madeMove.from, to: madeMove.to };
+        }
 
         selected = null;
         legalTargets = [];
@@ -404,19 +445,25 @@
         dragged = false;
         return;
       }
+
       const cell = event.target.closest(".square");
       if (cell) handleSquare(cell.dataset.square);
     });
 
     boardEl.addEventListener("pointerdown", event => {
-      const pieceEl = event.target.closest(".piece");
-      if (!pieceEl || !game || animating) return;
+      const pieceElement = event.target.closest(".piece");
+      if (!pieceElement || !game || animating) return;
 
-      const square = pieceEl.dataset.square;
+      const square = pieceElement.dataset.square;
       const piece = game.get(square);
+
       if (!piece || piece.color !== game.turn()) return;
 
-      pointerStart = { square, x: event.clientX, y: event.clientY };
+      pointerStart = {
+        square,
+        x: event.clientX,
+        y: event.clientY
+      };
       dragged = false;
     });
 
@@ -425,28 +472,38 @@
 
       const start = pointerStart;
       pointerStart = null;
-      const distance = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+
+      const distance = Math.hypot(
+        event.clientX - start.x,
+        event.clientY - start.y
+      );
 
       if (distance < 8) return;
 
       dragged = true;
+
       const target = document.elementFromPoint(event.clientX, event.clientY);
       const cell = target && target.closest(".square");
 
       if (!cell) return;
-      const to = cell.dataset.square;
+
+      const destination = cell.dataset.square;
       const legal = game.moves({ square: start.square, verbose: true })
-        .some(move => move.to === to);
+        .some(move => move.to === destination);
 
       if (legal) {
-        movePiece(start.square, to);
-      } else if (game.get(to) && game.get(to).color === game.turn()) {
-        selectSquare(to);
+        movePiece(start.square, destination);
+      } else if (
+        game.get(destination) &&
+        game.get(destination).color === game.turn()
+      ) {
+        selectSquare(destination);
       }
     });
 
     document.getElementById("restart").addEventListener("click", () => {
       if (!game) return;
+
       game.reset();
       selected = null;
       legalTargets = [];
@@ -459,15 +516,17 @@
       render();
     });
 
-    // Try two hosted copies of chess.js. The game starts after one loads.
+    // Try two hosted copies of chess.js.
     function loadChessLibrary(urls, index = 0) {
       if (index >= urls.length) {
-        statusEl.textContent = "Chess rules could not load. The board is visible, but moves are disabled. Check your connection or browser console.";
+        statusEl.textContent =
+          "Chess rules could not load. Check your connection or browser console.";
         return;
       }
 
       const script = document.createElement("script");
       script.src = urls[index];
+
       script.onload = () => {
         if (typeof Chess === "function") {
           game = new Chess();
@@ -477,14 +536,16 @@
           loadChessLibrary(urls, index + 1);
         }
       };
+
       script.onerror = () => {
         script.remove();
         loadChessLibrary(urls, index + 1);
       };
+
       document.head.appendChild(script);
     }
 
-    // Draw an empty board immediately while the chess library loads.
+    // Show the board while the chess rules library loads.
     render();
 
     loadChessLibrary([
@@ -499,10 +560,12 @@
 
     function resizeSnow() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
       canvas.width = window.innerWidth * dpr;
       canvas.height = window.innerHeight * dpr;
       canvas.style.width = window.innerWidth + "px";
       canvas.style.height = window.innerHeight + "px";
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       flakes = Array.from(
@@ -534,6 +597,7 @@
           flake.y = -5;
           flake.x = Math.random() * window.innerWidth;
         }
+
         if (flake.x < -5) flake.x = window.innerWidth + 5;
         if (flake.x > window.innerWidth + 5) flake.x = -5;
       }
