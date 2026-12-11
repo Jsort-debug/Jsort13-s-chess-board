@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -74,10 +73,45 @@
 
     .status {
       min-height: 28px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       color: #ffe0a7;
       font-size: 1.05rem;
       font-weight: bold;
+    }
+
+    .cat-buddy {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: fit-content;
+      max-width: min(440px, 94%);
+      min-height: 66px;
+      margin: 0 auto 15px;
+      padding: 8px 17px;
+      border: 1px solid #e8bd83;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #6e2b38e8, #49202be8);
+      box-shadow: 0 5px 16px #250d1680, inset 0 1px 3px #ffe4b044;
+    }
+
+    .buddy-cat {
+      display: inline-block;
+      font-size: 38px;
+      line-height: 1;
+      filter: drop-shadow(0 3px 4px #210c13aa);
+      animation: cat-bounce 1.7s ease-in-out infinite;
+    }
+
+    @keyframes cat-bounce {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-4px) rotate(3deg); }
+    }
+
+    .buddy-message {
+      color: #ffebcb;
+      font-size: .98rem;
+      text-align: left;
     }
 
     .board-frame {
@@ -238,6 +272,11 @@
       background: linear-gradient(#a14f54, #702e3b);
     }
 
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
     .cats {
       position: fixed;
       bottom: 13px;
@@ -256,6 +295,9 @@
       .cats { font-size: 27px; bottom: 7px; }
       .page { padding-top: 20px; }
       .piece { font-size: clamp(26px, 8.5vw, 42px); }
+      .cat-buddy { gap: 8px; padding: 8px 12px; }
+      .buddy-cat { font-size: 32px; }
+      .buddy-message { font-size: .9rem; }
     }
   </style>
 </head>
@@ -270,11 +312,17 @@
     <p class="subtitle">A warm little chess match for two</p>
     <div class="status" id="status">Loading chess rules…</div>
 
+    <div class="cat-buddy" aria-live="polite">
+      <span class="buddy-cat" aria-hidden="true">🐱</span>
+      <span class="buddy-message" id="buddyMessage">Your cat buddy is ready to cheer you on!</span>
+    </div>
+
     <div class="board-frame">
       <div class="board" id="board" aria-label="Chess board"></div>
     </div>
 
     <div class="controls">
+      <button id="undo" disabled>Undo move</button>
       <button id="restart">New game</button>
       <button id="flip">Flip board</button>
     </div>
@@ -286,11 +334,22 @@
   <script>
     const boardEl = document.getElementById("board");
     const statusEl = document.getElementById("status");
+    const buddyMessage = document.getElementById("buddyMessage");
+    const undoButton = document.getElementById("undo");
 
     const symbols = {
       wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
       bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♙"
     };
+
+    const cheers = [
+      "Nice move! Your cat buddy is impressed.",
+      "Good thinking! Keep it up!",
+      "That was a clever move!",
+      "Your cat buddy believes in you!",
+      "Looking sharp! What’s your next move?",
+      "Purr-fect move! Keep playing!"
+    ];
 
     let game = null;
     let selected = null;
@@ -350,6 +409,11 @@
       });
 
       updateStatus();
+      updateUndoButton();
+    }
+
+    function updateUndoButton() {
+      undoButton.disabled = !game || game.history().length === 0 || animating;
     }
 
     function updateStatus() {
@@ -363,8 +427,10 @@
         if (game.in_checkmate()) {
           statusEl.textContent =
             "Checkmate! " + (game.turn() === "w" ? "Black" : "White") + " wins.";
+          buddyMessage.textContent = "What a match! Your cat buddy is proud of you both.";
         } else if (game.in_draw()) {
           statusEl.textContent = "Draw game.";
+          buddyMessage.textContent = "A thoughtful game from both players!";
         } else {
           statusEl.textContent = "Game over.";
         }
@@ -412,6 +478,7 @@
       if (!piece || !startCell || !endCell) return;
 
       animating = true;
+      updateUndoButton();
 
       const start = startCell.getBoundingClientRect();
       const end = endCell.getBoundingClientRect();
@@ -440,6 +507,9 @@
 
         if (madeMove) {
           lastMove = { from: madeMove.from, to: madeMove.to };
+          const playerName = madeMove.color === "w" ? "White" : "Black";
+          const cheer = cheers[Math.floor(Math.random() * cheers.length)];
+          buddyMessage.textContent = playerName + ": " + cheer;
         }
 
         selected = null;
@@ -447,6 +517,22 @@
         animating = false;
         render();
       }, 185);
+    }
+
+    function undoMove() {
+      if (!game || animating || game.history().length === 0) return;
+
+      game.undo();
+      selected = null;
+      legalTargets = [];
+
+      const history = game.history({ verbose: true });
+      lastMove = history.length
+        ? { from: history[history.length - 1].from, to: history[history.length - 1].to }
+        : null;
+
+      buddyMessage.textContent = "Move undone. Take your time and try another!";
+      render();
     }
 
     boardEl.addEventListener("click", event => {
@@ -510,6 +596,8 @@
       }
     });
 
+    undoButton.addEventListener("click", undoMove);
+
     document.getElementById("restart").addEventListener("click", () => {
       if (!game) return;
 
@@ -517,6 +605,7 @@
       selected = null;
       legalTargets = [];
       lastMove = null;
+      buddyMessage.textContent = "New game! Your cat buddy is ready to cheer you on.";
       render();
     });
 
