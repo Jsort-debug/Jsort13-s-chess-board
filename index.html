@@ -1,12 +1,23 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cozy Cats Chess</title>
+  <title>Cozy Chess</title>
 
   <style>
     * { box-sizing: border-box; }
+
+    :root {
+      --red-bright: #c65359;
+      --red-mid: #9a3446;
+      --red-deep: #641e31;
+      --red-dark: #3c1727;
+      --accent: #d6aa70;
+      --button-top: #88424a;
+      --button-bottom: #5a2632;
+    }
 
     body {
       margin: 0;
@@ -15,9 +26,20 @@
       color: #fff0dc;
       font-family: Georgia, "Times New Roman", serif;
       background:
-        radial-gradient(ellipse at 50% 0%, #c65359 0%, transparent 48%),
-        radial-gradient(ellipse at 10% 85%, #9a3446 0%, transparent 42%),
-        linear-gradient(145deg, #a73545, #641e31 60%, #3c1727);
+        radial-gradient(ellipse at 50% 0%, var(--red-bright) 0%, transparent 48%),
+        radial-gradient(ellipse at 10% 85%, var(--red-mid) 0%, transparent 42%),
+        linear-gradient(145deg, #a73545, var(--red-deep) 60%, var(--red-dark));
+      transition: background 400ms ease;
+    }
+
+    body.dog-theme {
+      --red-bright: #c28b4d;
+      --red-mid: #87603b;
+      --red-deep: #59402e;
+      --red-dark: #32271f;
+      --accent: #d8b27d;
+      --button-top: #805a3b;
+      --button-bottom: #523a2a;
     }
 
     #snow {
@@ -79,7 +101,7 @@
       font-weight: bold;
     }
 
-    .cat-buddy {
+    .buddy {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -93,17 +115,22 @@
       border-radius: 18px;
       background: linear-gradient(135deg, #6e2b38e8, #49202be8);
       box-shadow: 0 5px 16px #250d1680, inset 0 1px 3px #ffe4b044;
+      transition: background 300ms ease;
     }
 
-    .buddy-cat {
+    .dog-theme .buddy {
+      background: linear-gradient(135deg, #765034e8, #493323e8);
+    }
+
+    .buddy-pet {
       display: inline-block;
       font-size: 38px;
       line-height: 1;
       filter: drop-shadow(0 3px 4px #210c13aa);
-      animation: cat-bounce 1.7s ease-in-out infinite;
+      animation: pet-bounce 1.7s ease-in-out infinite;
     }
 
-    @keyframes cat-bounce {
+    @keyframes pet-bounce {
       0%, 100% { transform: translateY(0) rotate(-3deg); }
       50% { transform: translateY(-4px) rotate(3deg); }
     }
@@ -147,9 +174,7 @@
     .light-square { background: #e7cda5; }
     .dark-square { background: #815044; }
 
-    .square.selected {
-      box-shadow: inset 0 0 0 4px #f7d367;
-    }
+    .square.selected { box-shadow: inset 0 0 0 4px #f7d367; }
 
     .square.last-move::after {
       content: "";
@@ -191,9 +216,7 @@
       -webkit-text-stroke: 1px currentColor;
     }
 
-    .piece:hover {
-      transform: translateY(-2px) scale(1.05);
-    }
+    .piece:hover { transform: translateY(-2px) scale(1.05); }
 
     .white-piece {
       color: #fff0d1;
@@ -231,21 +254,13 @@
 
     .moving-piece.white-piece {
       color: #fff0d1;
-      text-shadow:
-        0 1px 0 #fffdf3,
-        0 2px 0 #d9bd92,
-        0 4px 1px #8f6c4a,
-        0 7px 8px #39201999;
+      text-shadow: 0 1px 0 #fffdf3, 0 2px 0 #d9bd92, 0 4px 1px #8f6c4a, 0 7px 8px #39201999;
       filter: drop-shadow(0 5px 5px #241018aa);
     }
 
     .moving-piece.black-piece {
       color: #472b33;
-      text-shadow:
-        0 1px 0 #b88e68,
-        0 2px 0 #281820,
-        0 4px 1px #180d12,
-        0 7px 8px #241018aa;
+      text-shadow: 0 1px 0 #b88e68, 0 2px 0 #281820, 0 4px 1px #180d12, 0 7px 8px #241018aa;
       filter: drop-shadow(0 5px 5px #241018aa);
     }
 
@@ -262,22 +277,16 @@
       border: 1px solid #e6bd80;
       border-radius: 9px;
       color: #ffe9c8;
-      background: linear-gradient(#88424a, #5a2632);
+      background: linear-gradient(var(--button-top), var(--button-bottom));
       font: bold 15px Georgia, serif;
       cursor: pointer;
       box-shadow: 0 4px 12px #200d14a3;
     }
 
-    button:hover {
-      background: linear-gradient(#a14f54, #702e3b);
-    }
+    button:hover { filter: brightness(1.15); }
+    button:disabled { cursor: not-allowed; opacity: .5; }
 
-    button:disabled {
-      cursor: not-allowed;
-      opacity: .5;
-    }
-
-    .cats {
+    .pets {
       position: fixed;
       bottom: 13px;
       z-index: 2;
@@ -288,15 +297,15 @@
       filter: drop-shadow(0 3px 8px #2b0b16);
     }
 
-    .cat-left { left: 20px; }
-    .cat-right { right: 20px; transform: scaleX(-1); }
+    .pet-left { left: 20px; }
+    .pet-right { right: 20px; transform: scaleX(-1); }
 
     @media (max-width: 500px) {
-      .cats { font-size: 27px; bottom: 7px; }
+      .pets { font-size: 27px; bottom: 7px; }
       .page { padding-top: 20px; }
       .piece { font-size: clamp(26px, 8.5vw, 42px); }
-      .cat-buddy { gap: 8px; padding: 8px 12px; }
-      .buddy-cat { font-size: 32px; }
+      .buddy { gap: 8px; padding: 8px 12px; }
+      .buddy-pet { font-size: 32px; }
       .buddy-message { font-size: .9rem; }
     }
   </style>
@@ -308,12 +317,12 @@
   <div class="room-light right"></div>
 
   <main class="page">
-    <h1>Cozy Cats Chess</h1>
+    <h1>Cozy Chess</h1>
     <p class="subtitle">A warm little chess match for two</p>
     <div class="status" id="status">Loading chess rules…</div>
 
-    <div class="cat-buddy" aria-live="polite">
-      <span class="buddy-cat" aria-hidden="true">🐱</span>
+    <div class="buddy" aria-live="polite">
+      <span class="buddy-pet" id="buddyPet" aria-hidden="true">🐱</span>
       <span class="buddy-message" id="buddyMessage">Your cat buddy is ready to cheer you on!</span>
     </div>
 
@@ -325,31 +334,46 @@
       <button id="undo" disabled>Undo move</button>
       <button id="restart">New game</button>
       <button id="flip">Flip board</button>
+      <button id="theme">Switch to Dog Theme</button>
     </div>
   </main>
 
-  <div class="cats cat-left" aria-hidden="true">🐈</div>
-  <div class="cats cat-right" aria-hidden="true">🐈</div>
+  <div class="pets pet-left" id="petLeft" aria-hidden="true">🐈</div>
+  <div class="pets pet-right" id="petRight" aria-hidden="true">🐈</div>
 
   <script>
     const boardEl = document.getElementById("board");
     const statusEl = document.getElementById("status");
     const buddyMessage = document.getElementById("buddyMessage");
+    const buddyPet = document.getElementById("buddyPet");
     const undoButton = document.getElementById("undo");
+    const themeButton = document.getElementById("theme");
+    const petLeft = document.getElementById("petLeft");
+    const petRight = document.getElementById("petRight");
 
     const symbols = {
       wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
       bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♙"
     };
 
-    const cheers = [
-      "Nice move! Your cat buddy is impressed.",
-      "Good thinking! Keep it up!",
-      "That was a clever move!",
-      "Your cat buddy believes in you!",
-      "Looking sharp! What’s your next move?",
-      "Purr-fect move! Keep playing!"
-    ];
+    const cheers = {
+      cat: [
+        "Nice move! Your cat buddy is impressed.",
+        "Good thinking! Keep it up!",
+        "That was a clever move!",
+        "Your cat buddy believes in you!",
+        "Looking sharp! What’s your next move?",
+        "Purr-fect move! Keep playing!"
+      ],
+      dog: [
+        "Nice move! Your dog buddy is proud of you.",
+        "Good thinking! Keep it up!",
+        "That was a clever move! Woof!",
+        "Your dog buddy believes in you!",
+        "You’re doing great! Keep going!",
+        "Pawsome move! What’s next?"
+      ]
+    };
 
     let game = null;
     let selected = null;
@@ -359,6 +383,7 @@
     let animating = false;
     let pointerStart = null;
     let dragged = false;
+    let currentTheme = "cat";
 
     function orderedSquares() {
       const files = flipped ? "hgfedcba" : "abcdefgh";
@@ -427,7 +452,7 @@
         if (game.in_checkmate()) {
           statusEl.textContent =
             "Checkmate! " + (game.turn() === "w" ? "Black" : "White") + " wins.";
-          buddyMessage.textContent = "What a match! Your cat buddy is proud of you both.";
+          buddyMessage.textContent = "What a match! Your buddy is proud of you both.";
         } else if (game.in_draw()) {
           statusEl.textContent = "Draw game.";
           buddyMessage.textContent = "A thoughtful game from both players!";
@@ -508,7 +533,8 @@
         if (madeMove) {
           lastMove = { from: madeMove.from, to: madeMove.to };
           const playerName = madeMove.color === "w" ? "White" : "Black";
-          const cheer = cheers[Math.floor(Math.random() * cheers.length)];
+          const messages = cheers[currentTheme];
+          const cheer = messages[Math.floor(Math.random() * messages.length)];
           buddyMessage.textContent = playerName + ": " + cheer;
         }
 
@@ -535,6 +561,23 @@
       render();
     }
 
+    function switchTheme() {
+      const isDogTheme = currentTheme === "cat";
+      currentTheme = isDogTheme ? "dog" : "cat";
+      document.body.classList.toggle("dog-theme", isDogTheme);
+
+      const pet = isDogTheme ? "🐶" : "🐱";
+      const cornerPet = isDogTheme ? "🐕" : "🐈";
+      const themeName = isDogTheme ? "Dog" : "Cat";
+
+      buddyPet.textContent = pet;
+      petLeft.textContent = cornerPet;
+      petRight.textContent = cornerPet;
+      themeButton.textContent = "Switch to " + (isDogTheme ? "Cat" : "Dog") + " Theme";
+      buddyMessage.textContent =
+        "Your " + themeName.toLowerCase() + " buddy is ready to cheer you on!";
+    }
+
     boardEl.addEventListener("click", event => {
       if (dragged) {
         dragged = false;
@@ -554,11 +597,7 @@
 
       if (!piece || piece.color !== game.turn()) return;
 
-      pointerStart = {
-        square,
-        x: event.clientX,
-        y: event.clientY
-      };
+      pointerStart = { square, x: event.clientX, y: event.clientY };
       dragged = false;
     });
 
@@ -605,7 +644,8 @@
       selected = null;
       legalTargets = [];
       lastMove = null;
-      buddyMessage.textContent = "New game! Your cat buddy is ready to cheer you on.";
+      buddyMessage.textContent =
+        "New game! Your " + currentTheme + " buddy is ready to cheer you on.";
       render();
     });
 
@@ -613,6 +653,8 @@
       flipped = !flipped;
       render();
     });
+
+    themeButton.addEventListener("click", switchTheme);
 
     function loadChessLibrary(urls, index = 0) {
       if (index >= urls.length) {
