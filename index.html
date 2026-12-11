@@ -416,5 +416,236 @@
   </script>
 </body>
 </html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+(() => {
+  const board = document.getElementById("board");
+  const status = document.getElementById("status");
+  const historyList = document.getElementById("movesList");
+  const moveCount = document.getElementById("moveCount");
+  const notice = document.getElementById("libraryNotice");
+
+  if (!board || !status || !historyList || !moveCount) {
+    document.body.innerHTML =
+      "<p style='color:white;padding:20px'>Chess page setup error: required board elements are missing.</p>";
+    return;
+  }
+
+  if (typeof Chess === "undefined") {
+    status.textContent = "Chess rules could not load.";
+    notice.textContent =
+      "The rules library did not load. Check your internet connection, then reload the page.";
+    return;
+  }
+
+  const game = new Chess();
+  const files = "abcdefgh";
+  const symbols = {
+    wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
+    bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
+  };
+
+  let selected = null;
+  let legalMoves = [];
+  let flipped = false;
+  let lastMove = null;
+
+  function squareName(row, col) {
+    const file = flipped ? 7 - col : col;
+    const rank = flipped ? row + 1 : 8 - row;
+    return files[file] + rank;
+  }
+
+  function drawBoard() {
+    board.replaceChildren();
+
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const name = squareName(row, col);
+        const piece = game.get(name);
+        const square = document.createElement("button");
+
+        square.type = "button";
+        square.className =
+          "square " + ((row + col) % 2 === 0 ? "light" : "dark");
+        square.setAttribute("role", "gridcell");
+        square.setAttribute(
+          "aria-label",
+          name + (piece ? ", " + (piece.color === "w" ? "white " : "black ") + piece.type : "")
+        );
+
+        if (lastMove && (name === lastMove.from || name === lastMove.to)) {
+          square.classList.add("last-move");
+        }
+
+        if (name === selected) {
+          square.classList.add("selected");
+        }
+
+        if (piece) {
+          const pieceElement = document.createElement("span");
+          pieceElement.className =
+            "piece " + (piece.color === "w" ? "white" : "black");
+          pieceElement.textContent = symbols[piece.color + piece.type];
+          square.appendChild(pieceElement);
+        }
+
+        if (legalMoves.some(move => move.to === name)) {
+          const marker = document.createElement("span");
+          marker.className = piece ? "legal-capture" : "legal-dot";
+          square.appendChild(marker);
+        }
+
+        if (col === 0) {
+          const rankLabel = document.createElement("span");
+          rankLabel.className = "coordinate rank";
+          rankLabel.textContent = name[1];
+          square.appendChild(rankLabel);
+        }
+
+        if (row === 7) {
+          const fileLabel = document.createElement("span");
+          fileLabel.className = "coordinate file";
+          fileLabel.textContent = name[0];
+          square.appendChild(fileLabel);
+        }
+
+        square.addEventListener("click", () => selectSquare(name));
+        board.appendChild(square);
+      }
+    }
+
+    updateStatus();
+    updateHistory();
+  }
+
+  function selectSquare(name) {
+    if (game.game_over()) return;
+
+    if (selected) {
+      const chosenMove = legalMoves.find(move => move.to === name);
+
+      if (chosenMove) {
+        const move = game.move({
+          from: selected,
+          to: name,
+          promotion: "q"
+        });
+
+        if (move) {
+          lastMove = { from: move.from, to: move.to };
+          selected = null;
+          legalMoves = [];
+          drawBoard();
+          return;
+        }
+      }
+    }
+
+    const piece = game.get(name);
+
+    if (piece && piece.color === game.turn()) {
+      selected = name;
+      legalMoves = game.moves({ square: name, verbose: true });
+    } else {
+      selected = null;
+      legalMoves = [];
+    }
+
+    drawBoard();
+  }
+
+  function updateStatus() {
+    status.classList.remove("check");
+
+    if (game.in_checkmate()) {
+      status.textContent =
+        "Checkmate. " + (game.turn() === "w" ? "Black" : "White") + " wins!";
+    } else if (game.in_stalemate()) {
+      status.textContent = "Draw by stalemate.";
+    } else if (game.in_threefold_repetition()) {
+      status.textContent = "Draw by threefold repetition.";
+    } else if (game.insufficient_material()) {
+      status.textContent = "Draw by insufficient material.";
+    } else if (game.in_draw()) {
+      status.textContent = "Draw.";
+    } else {
+      const side = game.turn() === "w" ? "White" : "Black";
+      if (game.in_check()) {
+        status.textContent = side + " to move · Check!";
+        status.classList.add("check");
+      } else {
+        status.textContent = side + " to move";
+      }
+    }
+  }
+
+  function updateHistory() {
+    const history = game.history();
+    historyList.replaceChildren();
+
+    for (let i = 0; i < history.length; i += 2) {
+      const number = document.createElement("span");
+      number.className = "move-number";
+      number.textContent = Math.floor(i / 2) + 1 + ".";
+      historyList.appendChild(number);
+
+      const whiteMove = document.createElement("span");
+      whiteMove.className = "move";
+      whiteMove.textContent = history[i];
+      if (i === history.length - 1) whiteMove.classList.add("latest");
+      historyList.appendChild(whiteMove);
+
+      const blackMove = document.createElement("span");
+      blackMove.className = "move";
+      blackMove.textContent = history[i + 1] || "";
+      if (i + 1 === history.length - 1) blackMove.classList.add("latest");
+      historyList.appendChild(blackMove);
+    }
+
+    moveCount.textContent =
+      history.length + (history.length === 1 ? " move" : " moves");
+    historyList.scrollTop = historyList.scrollHeight;
+  }
+
+  document.getElementById("newGame").addEventListener("click", () => {
+    game.reset();
+    selected = null;
+    legalMoves = [];
+    lastMove = null;
+    drawBoard();
+  });
+
+  document.getElementById("undo").addEventListener("click", () => {
+    if (!game.undo()) return;
+
+    selected = null;
+    legalMoves = [];
+    const moves = game.history({ verbose: true });
+    const previous = moves[moves.length - 1];
+    lastMove = previous ? { from: previous.from, to: previous.to } : null;
+    drawBoard();
+  });
+
+  document.getElementById("flip").addEventListener("click", () => {
+    flipped = !flipped;
+    drawBoard();
+  });
+
+  document.getElementById("copyFen").addEventListener("click", async () => {
+    const fen = game.fen();
+
+    try {
+      await navigator.clipboard.writeText(fen);
+      notice.textContent = "Position copied as FEN.";
+    } catch {
+      notice.textContent = "Position (FEN): " + fen;
+    }
+  });
+
+  drawBoard();
+})();
+</script>
+
 
 
